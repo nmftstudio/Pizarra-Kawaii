@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizarra Kawaii 🎨</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive;
+            background: linear-gradient(135deg, #ffd1dc 0%, #ffb6d9 50%, #d4a5ff 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        .intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ffd1dc 0%, #ffb6d9 50%, #d4a5ff 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: fadeOut 0.5s ease-out 2.5s forwards;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        .intro-text {
+            font-size: 3em;
+            color: white;
+            text-shadow: 3px 3px 10px rgba(0,0,0,0.3);
+            animation: bounce-intro 1s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes bounce-intro {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.1); }
+        }
+
+        .intro-sparkles {
+            font-size: 2em;
+            animation: rotate-sparkle 2s linear infinite;
+        }
+
+        @keyframes rotate-sparkle {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            perspective: 1000px;
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chalkboard-wrapper {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            width: 100%;
+        }
+
+        .chalkboard-wrapper.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .chalkboard-side {
+            width: 100%;
+            height: 60vh;
+            max-height: 500px;
+            min-height: 350px;
+            background: linear-gradient(135deg, #2d5016 0%, #3a6b1f 50%, #2d5016 100%);
+            border: 12px solid #8b4513;
+            border-radius: 10px;
+            box-shadow: 
+                0 10px 40px rgba(0,0,0,0.3),
+                inset 0 0 100px rgba(0,0,0,0.2),
+                inset 0 0 50px rgba(255,255,255,0.05);
+            position: relative;
+            backface-visibility: hidden;
+        }
+
+        .chalkboard-back {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #1a3a2d 0%, #2d5a3f 50%, #1a3a2d 100%);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            border-radius: 5px;
+        }
+
+        canvas.eraser-cursor {
+            cursor: none;
+        }
+
+        .eraser-visual {
+            position: absolute;
+            pointer-events: none;
+            background: rgba(255, 182, 217, 0.6);
+            border: 3px solid #ff99cc;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(255, 105, 180, 0.5);
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            display: none;
+        }
+
+        .eraser-visual.active {
+            display: block;
+        }
+
+        .eraser-visual::before {
+            content: '🧹';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+        }
+
+        .wood-frame {
+            display: none;
+        }
+
+        .chalk-holder {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .size-control {
+            background: #8b4513;
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .size-label {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .size-slider {
+            width: 100px;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #ffb6d9, #ffd1dc);
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        .size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+
+        .size-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+
+        .size-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+
+        .size-slider::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+
+        .size-display {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            min-width: 30px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .chalk-tray {
+            background: #8b4513;
+            padding: 10px 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .tool-btn {
+            width: 45px;
+            height: 45px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .tool-btn:hover {
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .tool-btn.active {
+            transform: scale(1.15);
+            box-shadow: 0 0 20px rgba(255,255,255,0.6);
+        }
+
+        .tool-btn.chalk { background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%); }
+        .tool-btn.eraser { background: linear-gradient(135deg, #ffb3d9 0%, #ff99cc 100%); }
+        .tool-btn.magic { background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%); }
+        .tool-btn.marker { background: linear-gradient(135deg, #ff6b9d 0%, #c44569 100%); }
+        .tool-btn.crayon { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .tool-btn.flip { background: linear-gradient(135deg, #a8e6cf 0%, #64d8a4 100%); }
+        .tool-btn.clear { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); }
+
+        .color-palette-btn {
+            width: 45px;
+            height: 45px;
+            border: 3px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            background: conic-gradient(
+                red, yellow, lime, cyan, blue, magenta, red
+            );
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .color-palette-btn:hover {
+            transform: translateY(-5px) scale(1.1);
+        }
+
+        .color-palette {
+            position: absolute;
+            bottom: calc(100% + 10px);
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: white;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: grid;
+            grid-template-columns: repeat(6, 35px);
+            gap: 8px;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 100;
+        }
+
+        .color-palette.active {
+            transform: translateX(-50%) scale(1);
+        }
+
+        .color-btn {
+            width: 35px;
+            height: 35px;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.2);
+            border-color: #333;
+        }
+
+        .color-btn.selected {
+            border: 3px solid #333;
+            transform: scale(1.1);
+        }
+
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            animation: sparkle 1s ease-out forwards;
+        }
+
+        @keyframes sparkle {
+            0% {
+                transform: scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.5) rotate(180deg);
+                opacity: 0;
+            }
+        }
+
+        .kawaii-face {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 24px;
+            animation: bounce 2s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .tool-btn:hover .tooltip {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .chalkboard-side {
+                height: 50vh;
+                min-height: 300px;
+            }
+            
+            .tool-btn, .color-palette-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+            
+            .color-palette {
+                grid-template-columns: repeat(4, 35px);
+                padding: 12px;
+            }
+            
+            .kawaii-face {
+                font-size: 20px;
+            }
+            
+            .tooltip {
+                display: none;
+            }
+
+            .size-slider {
+                width: 80px;
+            }
+
+            .size-control {
+                padding: 8px 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .chalkboard-side {
+                height: 45vh;
+                min-height: 250px;
+                border: 8px solid #8b4513;
+            }
+            
+            .tool-btn, .color-palette-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+            
+            .chalk-tray {
+                gap: 6px;
+                padding: 8px 12px;
+            }
+            
+            .color-palette {
+                grid-template-columns: repeat(3, 32px);
+                gap: 6px;
+                padding: 10px;
+            }
+            
+            .color-btn {
+                width: 32px;
+                height: 32px;
+            }
+
+            .size-slider {
+                width: 60px;
+            }
+
+            .size-control {
+                padding: 6px 12px;
+            }
+
+            .size-label, .size-display {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="intro-screen">
+        <div class="intro-text">Pizarra Kawaii 🎨</div>
+        <div class="intro-sparkles">✨ ⭐ 💫 ✨</div>
+    </div>
+
+    <div class="container">
+        <div class="chalkboard-wrapper" id="chalkboardWrapper">
+            <div class="chalkboard-side chalkboard-front">
+                <canvas id="canvas"></canvas>
+                <div class="eraser-visual" id="eraserVisual"></div>
+                <div class="kawaii-face">✨(◕‿◕)✨</div>
+            </div>
+            <div class="chalkboard-side chalkboard-back">
+                <canvas id="canvasBack"></canvas>
+                <div class="eraser-visual" id="eraserVisualBack"></div>
+                <div class="kawaii-face">🌟(≧▽≦)🌟</div>
+            </div>
+        </div>
+
+        <div class="chalk-holder">
+            <div class="size-control">
+                <span class="size-label">Tamaño:</span>
+                <input type="range" class="size-slider" id="sizeSlider" min="1" max="30" value="5">
+                <span class="size-display" id="sizeDisplay">5</span>
+            </div>
+            <div class="chalk-tray">
+                <button class="tool-btn chalk active" data-tool="chalk" title="Tiza">
+                    🖍️
+                    <div class="tooltip">Tiza</div>
+                </button>
+                <button class="tool-btn eraser" data-tool="eraser" title="Borrador">
+                    🧹
+                    <div class="tooltip">Borrador</div>
+                </button>
+                <button class="tool-btn magic" data-tool="magic" title="Varita Mágica">
+                    ✨
+                    <div class="tooltip">Varita Mágica</div>
+                </button>
+                <button class="tool-btn marker" data-tool="marker" title="Marcador">
+                    🖊️
+                    <div class="tooltip">Marcador</div>
+                </button>
+                <button class="tool-btn crayon" data-tool="crayon" title="Crayón">
+                    🖍️
+                    <div class="tooltip">Crayón</div>
+                </button>
+                <button class="color-palette-btn" id="colorPaletteBtn"></button>
+                <button class="tool-btn flip" id="flipBtn">
+                    🔄
+                    <div class="tooltip">Dar vuelta</div>
+                </button>
+                <button class="tool-btn clear" id="clearBtn">
+                    🗑️
+                    <div class="tooltip">Limpiar</div>
+                </button>
+            </div>
+        </div>
+
+        <div class="color-palette" id="colorPalette">
+            <div class="color-btn" style="background: #ffffff" data-color="#ffffff"></div>
+            <div class="color-btn" style="background: #ff6b9d" data-color="#ff6b9d"></div>
+            <div class="color-btn" style="background: #ffd700" data-color="#ffd700"></div>
+            <div class="color-btn" style="background: #98fb98" data-color="#98fb98"></div>
+            <div class="color-btn" style="background: #87ceeb" data-color="#87ceeb"></div>
+            <div class="color-btn" style="background: #dda0dd" data-color="#dda0dd"></div>
+            <div class="color-btn" style="background: #ffb6c1" data-color="#ffb6c1"></div>
+            <div class="color-btn" style="background: #ff69b4" data-color="#ff69b4"></div>
+            <div class="color-btn" style="background: #ffa500" data-color="#ffa500"></div>
+            <div class="color-btn" style="background: #00ff7f" data-color="#00ff7f"></div>
+            <div class="color-btn" style="background: #1e90ff" data-color="#1e90ff"></div>
+            <div class="color-btn" style="background: #9370db" data-color="#9370db"></div>
+        </div>
+    </div>
+
+    <script>
+        class KawaiiChalkboard {
+            constructor(canvasId, eraserVisualId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.eraserVisual = document.getElementById(eraserVisualId);
+                this.isDrawing = false;
+                this.currentTool = 'chalk';
+                this.currentColor = '#ffffff';
+                this.strokeSize = 5;
+                this.lastX = 0;
+                this.lastY = 0;
+                this.particles = [];
+                
+                this.setupCanvas();
+                this.addEventListeners();
+                this.animate();
+            }
+
+            setupCanvas() {
+                this.canvas.width = this.canvas.offsetWidth;
+                this.canvas.height = this.canvas.offsetHeight;
+                this.addChalkboardTexture();
+            }
+
+            addChalkboardTexture() {
+                this.ctx.fillStyle = '#2d5016';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                for (let i = 0; i < 1000; i++) {
+                    const x = Math.random() * this.canvas.width;
+                    const y = Math.random() * this.canvas.height;
+                    const opacity = Math.random() * 0.1;
+                    this.ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                    this.ctx.fillRect(x, y, 1, 1);
+                }
+            }
+
+            addEventListeners() {
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => {
+                    this.draw(e);
+                    this.updateEraserVisual(e);
+                });
+                this.canvas.addEventListener('mouseup', () => this.stopDrawing());
+                this.canvas.addEventListener('mouseout', () => {
+                    this.stopDrawing();
+                    this.hideEraserVisual();
+                });
+                this.canvas.addEventListener('mouseenter', (e) => this.updateEraserVisual(e));
+
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.startDrawing(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    this.draw(e.touches[0]);
+                    this.updateEraserVisual(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchend', () => {
+                    this.stopDrawing();
+                    this.hideEraserVisual();
+                });
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                const rect = this.canvas.getBoundingClientRect();
+                this.lastX = e.clientX - rect.left;
+                this.lastY = e.clientY - rect.top;
+            }
+
+            stopDrawing() {
+                this.isDrawing = false;
+            }
+
+            updateEraserVisual(e) {
+                if (this.currentTool === 'eraser') {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    this.eraserVisual.classList.add('active');
+                    this.canvas.classList.add('eraser-cursor');
