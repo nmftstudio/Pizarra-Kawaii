@@ -626,3 +626,274 @@
                     
                     this.eraserVisual.classList.add('active');
                     this.canvas.classList.add('eraser-cursor');
+                    
+                    const eraserSize = this.strokeSize * 6;
+                    this.eraserVisual.style.width = eraserSize + 'px';
+                    this.eraserVisual.style.height = eraserSize + 'px';
+                    this.eraserVisual.style.left = (rect.left + x) + 'px';
+                    this.eraserVisual.style.top = (rect.top + y) + 'px';
+                } else {
+                    this.hideEraserVisual();
+                }
+            }
+
+            hideEraserVisual() {
+                this.eraserVisual.classList.remove('active');
+                this.canvas.classList.remove('eraser-cursor');
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                switch(this.currentTool) {
+                    case 'chalk':
+                        this.drawChalk(x, y);
+                        break;
+                    case 'eraser':
+                        this.erase(x, y);
+                        break;
+                    case 'magic':
+                        this.drawMagic(x, y);
+                        break;
+                    case 'marker':
+                        this.drawMarker(x, y);
+                        break;
+                    case 'crayon':
+                        this.drawCrayon(x, y);
+                        break;
+                }
+
+                this.lastX = x;
+                this.lastY = y;
+            }
+
+            drawChalk(x, y) {
+                this.ctx.strokeStyle = this.currentColor;
+                this.ctx.lineWidth = this.strokeSize;
+                this.ctx.lineCap = 'round';
+                this.ctx.globalAlpha = 0.7;
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.lastX, this.lastY);
+                this.ctx.lineTo(x, y);
+                this.ctx.stroke();
+
+                for (let i = 0; i < 3; i++) {
+                    const offsetX = (Math.random() - 0.5) * 4;
+                    const offsetY = (Math.random() - 0.5) * 4;
+                    this.ctx.globalAlpha = Math.random() * 0.3;
+                    this.ctx.beginPath();
+                    this.ctx.arc(x + offsetX, y + offsetY, 1, 0, Math.PI * 2);
+                    this.ctx.fillStyle = this.currentColor;
+                    this.ctx.fill();
+                }
+                
+                this.ctx.globalAlpha = 1;
+            }
+
+            drawMarker(x, y) {
+                this.ctx.strokeStyle = this.currentColor;
+                this.ctx.lineWidth = this.strokeSize * 1.6;
+                this.ctx.lineCap = 'round';
+                this.ctx.globalAlpha = 0.9;
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.lastX, this.lastY);
+                this.ctx.lineTo(x, y);
+                this.ctx.stroke();
+                
+                this.ctx.globalAlpha = 1;
+            }
+
+            drawCrayon(x, y) {
+                this.ctx.lineWidth = this.strokeSize * 1.2;
+                this.ctx.lineCap = 'round';
+                
+                for (let i = 0; i < 5; i++) {
+                    const offsetX = (Math.random() - 0.5) * 8;
+                    const offsetY = (Math.random() - 0.5) * 8;
+                    this.ctx.globalAlpha = Math.random() * 0.5 + 0.3;
+                    this.ctx.strokeStyle = this.currentColor;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.lastX + offsetX, this.lastY + offsetY);
+                    this.ctx.lineTo(x + offsetX, y + offsetY);
+                    this.ctx.stroke();
+                }
+                
+                this.ctx.globalAlpha = 1;
+            }
+
+            drawMagic(x, y) {
+                const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, 15);
+                const colors = ['#ffd700', '#ff69b4', '#00ffff', '#ff1493', '#7fffd4'];
+                const color1 = colors[Math.floor(Math.random() * colors.length)];
+                const color2 = colors[Math.floor(Math.random() * colors.length)];
+                
+                gradient.addColorStop(0, color1);
+                gradient.addColorStop(1, color2);
+                
+                this.ctx.strokeStyle = gradient;
+                this.ctx.lineWidth = this.strokeSize * 1.2;
+                this.ctx.lineCap = 'round';
+                this.ctx.globalAlpha = 0.8;
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.lastX, this.lastY);
+                this.ctx.lineTo(x, y);
+                this.ctx.stroke();
+
+                for (let i = 0; i < 5; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        life: 1,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        size: Math.random() * 4 + 2
+                    });
+                }
+                
+                this.ctx.globalAlpha = 1;
+            }
+
+            erase(x, y) {
+                const size = this.strokeSize * 6;
+                this.ctx.save();
+                this.ctx.globalCompositeOperation = 'destination-out';
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.restore();
+                
+                for (let i = 0; i < 800; i++) {
+                    const px = x + (Math.random() - 0.5) * size * 2;
+                    const py = y + (Math.random() - 0.5) * size * 2;
+                    const opacity = Math.random() * 0.1;
+                    this.ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                    this.ctx.fillRect(px, py, 1, 1);
+                }
+            }
+
+            animate() {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    
+                    this.ctx.globalAlpha = p.life;
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= 0.02;
+                    p.size *= 0.97;
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+                
+                this.ctx.globalAlpha = 1;
+                requestAnimationFrame(() => this.animate());
+            }
+
+            clear() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.addChalkboardTexture();
+            }
+
+            setTool(tool) {
+                this.currentTool = tool;
+                if (tool !== 'eraser') {
+                    this.hideEraserVisual();
+                }
+            }
+
+            setColor(color) {
+                this.currentColor = color;
+            }
+
+            setStrokeSize(size) {
+                this.strokeSize = size;
+            }
+        }
+
+        const chalkboardFront = new KawaiiChalkboard('canvas', 'eraserVisual');
+        const chalkboardBack = new KawaiiChalkboard('canvasBack', 'eraserVisualBack');
+        let currentSide = 'front';
+        let currentChalkboard = chalkboardFront;
+
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const tool = this.dataset.tool;
+                currentChalkboard.setTool(tool);
+            });
+        });
+
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeDisplay = document.getElementById('sizeDisplay');
+
+        sizeSlider.addEventListener('input', function() {
+            const size = this.value;
+            sizeDisplay.textContent = size;
+            chalkboardFront.setStrokeSize(size);
+            chalkboardBack.setStrokeSize(size);
+        });
+
+        const colorPaletteBtn = document.getElementById('colorPaletteBtn');
+        const colorPalette = document.getElementById('colorPalette');
+
+        colorPaletteBtn.addEventListener('click', () => {
+            colorPalette.classList.toggle('active');
+        });
+
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+                this.classList.add('selected');
+                const color = this.dataset.color;
+                currentChalkboard.setColor(color);
+                colorPalette.classList.remove('active');
+            });
+        });
+
+        const flipBtn = document.getElementById('flipBtn');
+        const chalkboardWrapper = document.getElementById('chalkboardWrapper');
+
+        flipBtn.addEventListener('click', () => {
+            chalkboardWrapper.classList.toggle('flipped');
+            currentSide = currentSide === 'front' ? 'back' : 'front';
+            currentChalkboard = currentSide === 'front' ? chalkboardFront : chalkboardBack;
+        });
+
+        const clearBtn = document.getElementById('clearBtn');
+        clearBtn.addEventListener('click', () => {
+            if (confirm('¿Estás seguro de que quieres limpiar la pizarra? ✨')) {
+                currentChalkboard.clear();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!colorPalette.contains(e.target) && e.target !== colorPaletteBtn) {
+                colorPalette.classList.remove('active');
+            }
+        });
+
+        // Hide intro screen after 3 seconds
+        setTimeout(() => {
+            const introScreen = document.querySelector('.intro-screen');
+            if (introScreen) {
+                introScreen.style.display = 'none';
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
